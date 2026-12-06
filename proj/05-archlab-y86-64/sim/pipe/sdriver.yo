@@ -1,0 +1,203 @@
+                            | #######################################################################
+                            | # Test for copying block of size 4;
+                            | #######################################################################
+0x000:                      | 	.pos 0
+0x000: 30f46004000000000000 | main:	irmovq Stack, %rsp  	# Set up stack pointer
+                            | 
+                            | 	# Set up arguments for copy function and then invoke it
+0x00a: 30f20400000000000000 | 	irmovq $4, %rdx		# src and dst have 4 elements
+0x014: 30f6b803000000000000 | 	irmovq dest, %rsi	# dst array
+0x01e: 30f78003000000000000 | 	irmovq src, %rdi	# src array
+0x028: 803200000000000000   | 	call ncopy		 
+0x031: 00                   | 	halt			# should halt with num nonzeros in %rax
+0x032:                      | StartFun:
+                            | #/* $begin ncopy-ys */
+                            | ##################################################################
+                            | # ncopy.ys - Copy a src block of len words to dst.
+                            | # Return the number of positive words (>0) contained in src.
+                            | #
+                            | # Include your name and ID here.
+                            | #
+                            | # Describe how and why you modified the baseline code.
+                            | #
+                            | ##################################################################
+                            | # Do not modify this portion
+                            | # Function prologue.
+                            | # %rdi = src, %rsi = dst, %rdx = len
+0x032:                      | ncopy:
+                            | 
+                            | ##################################################################
+                            | # You can modify this portion
+                            |     # step 8 per circle
+0x032: 6300                 |     xorq    %rax, %rax
+0x034: c0f2f8ffffffffffffff |     iaddq   $-8, %rdx
+0x03e: 72e501000000000000   |     jl      f1
+0x047:                      | Loop:
+0x047: 50870000000000000000 |     mrmovq  (%rdi), %r8
+0x051: 50970800000000000000 |     mrmovq  8(%rdi), %r9
+0x05b: 40860000000000000000 |     rmmovq  %r8, (%rsi)
+0x065: 40960800000000000000 |     rmmovq  %r9, 8(%rsi)
+0x06f: 50a71000000000000000 |     mrmovq  16(%rdi), %r10
+0x079: 50b71800000000000000 |     mrmovq  24(%rdi), %r11
+0x083: 40a61000000000000000 |     rmmovq  %r10, 16(%rsi)
+0x08d: 40b61800000000000000 |     rmmovq  %r11, 24(%rsi)
+0x097: 6288                 |     andq    %r8, %r8
+0x099: 71ac00000000000000   |     jle     part1
+0x0a2: c0f00100000000000000 |     iaddq   $1, %rax
+0x0ac:                      | part1:
+0x0ac: 6299                 |     andq    %r9, %r9
+0x0ae: 71c100000000000000   |     jle     part2
+0x0b7: c0f00100000000000000 |     iaddq   $1, %rax
+0x0c1:                      | part2:
+0x0c1: 62aa                 |     andq    %r10, %r10
+0x0c3: 71d600000000000000   |     jle     part3
+0x0cc: c0f00100000000000000 |     iaddq   $1, %rax
+0x0d6:                      | part3:
+0x0d6: 62bb                 |     andq    %r11, %r11
+0x0d8: 71eb00000000000000   |     jle     part4
+0x0e1: c0f00100000000000000 |     iaddq   $1, %rax
+0x0eb:                      | part4:
+0x0eb: 50872000000000000000 |     mrmovq  32(%rdi), %r8
+0x0f5: 50972800000000000000 |     mrmovq  40(%rdi), %r9
+0x0ff: 40862000000000000000 |     rmmovq  %r8, 32(%rsi)
+0x109: 40962800000000000000 |     rmmovq  %r9, 40(%rsi)
+0x113: 50a73000000000000000 |     mrmovq  48(%rdi), %r10
+0x11d: 50b73800000000000000 |     mrmovq  56(%rdi), %r11
+0x127: 40a63000000000000000 |     rmmovq  %r10, 48(%rsi)
+0x131: 40b63800000000000000 |     rmmovq  %r11, 56(%rsi)
+0x13b: c0f74000000000000000 |     iaddq   $64, %rdi
+0x145: c0f64000000000000000 |     iaddq   $64, %rsi
+0x14f: 6288                 |     andq    %r8, %r8
+0x151: 716401000000000000   |     jle     part5
+0x15a: c0f00100000000000000 |     iaddq   $1, %rax
+0x164:                      | part5:
+0x164: 6299                 |     andq    %r9, %r9
+0x166: 717901000000000000   |     jle     part6
+0x16f: c0f00100000000000000 |     iaddq   $1, %rax
+0x179:                      | part6:
+0x179: 62aa                 |     andq    %r10, %r10
+0x17b: 718e01000000000000   |     jle     part7
+0x184: c0f00100000000000000 |     iaddq   $1, %rax
+0x18e:                      | part7:
+0x18e: 62bb                 |     andq    %r11, %r11
+0x190: 71a301000000000000   |     jle     next_loop
+0x199: c0f00100000000000000 |     iaddq   $1, %rax
+0x1a3:                      | next_loop:
+0x1a3: c0f2f8ffffffffffffff |     iaddq   $-8, %rdx
+0x1ad: 754700000000000000   |     jge     Loop
+0x1b6: 70e501000000000000   |     jmp     f1
+                            | # Restore the remaining length when a block is skipped.
+0x1bf:                      | skip_four:
+0x1bf: c0f20400000000000000 |     iaddq   $4, %rdx
+0x1c9: 70c302000000000000   |     jmp     f2
+0x1d2:                      | skip_two:
+0x1d2: c0f20200000000000000 |     iaddq   $2, %rdx
+0x1dc: 703c03000000000000   |     jmp     f3
+                            | 
+0x1e5:                      | f1:
+0x1e5: c0f20800000000000000 |     iaddq    $8, %rdx
+0x1ef: 717803000000000000   |     jle     Done
+0x1f8: c0f2fcffffffffffffff |     iaddq    $-4, %rdx
+0x202: 72bf01000000000000   |     jl      skip_four
+0x20b: 50870000000000000000 |     mrmovq  (%rdi), %r8
+0x215: 50970800000000000000 |     mrmovq  8(%rdi), %r9
+0x21f: 50a71000000000000000 |     mrmovq  16(%rdi), %r10
+0x229: 50b71800000000000000 |     mrmovq  24(%rdi), %r11
+0x233: 40860000000000000000 |     rmmovq  %r8, (%rsi)
+0x23d: 40960800000000000000 |     rmmovq  %r9, 8(%rsi)
+0x247: 40a61000000000000000 |     rmmovq  %r10, 16(%rsi)
+0x251: 40b61800000000000000 |     rmmovq  %r11, 24(%rsi)
+0x25b: c0f72000000000000000 |     iaddq   $32, %rdi
+0x265: c0f62000000000000000 |     iaddq   $32, %rsi
+0x26f: 6288                 |     andq    %r8, %r8
+0x271: 718402000000000000   |     jle     part8
+0x27a: c0f00100000000000000 |     iaddq    $1, %rax
+0x284:                      | part8:
+0x284: 6299                 |     andq    %r9, %r9
+0x286: 719902000000000000   |     jle     part9
+0x28f: c0f00100000000000000 |     iaddq    $1, %rax
+0x299:                      | part9:
+0x299: 62aa                 |     andq    %r10, %r10
+0x29b: 71ae02000000000000   |     jle     part10
+0x2a4: c0f00100000000000000 |     iaddq    $1, %rax
+0x2ae:                      | part10:
+0x2ae: 62bb                 |     andq    %r11, %r11
+0x2b0: 71c302000000000000   |     jle     f2
+0x2b9: c0f00100000000000000 |     iaddq    $1, %rax
+0x2c3:                      | f2:
+0x2c3: c0f2feffffffffffffff |     iaddq    $-2, %rdx
+0x2cd: 72d201000000000000   |     jl      skip_two
+0x2d6: 50870000000000000000 |     mrmovq  (%rdi), %r8
+0x2e0: 50970800000000000000 |     mrmovq  8(%rdi), %r9
+0x2ea: 40860000000000000000 |     rmmovq  %r8, (%rsi)
+0x2f4: 40960800000000000000 |     rmmovq  %r9, 8(%rsi)
+0x2fe: c0f71000000000000000 |     iaddq   $16, %rdi
+0x308: c0f61000000000000000 |     iaddq   $16, %rsi
+0x312: 6288                 |     andq    %r8, %r8
+0x314: 712703000000000000   |     jle     part11
+0x31d: c0f00100000000000000 |     iaddq   $1, %rax
+0x327:                      | part11:
+0x327: 6299                 |     andq    %r9, %r9
+0x329: 713c03000000000000   |     jle     f3
+0x332: c0f00100000000000000 |     iaddq   $1, %rax
+0x33c:                      | f3:
+0x33c: c0f2ffffffffffffffff |     iaddq   $-1, %rdx
+0x346: 727803000000000000   |     jl      Done
+0x34f: 50870000000000000000 |     mrmovq  (%rdi), %r8
+0x359: 6288                 |     andq    %r8, %r8
+0x35b: 40860000000000000000 |     rmmovq  %r8, (%rsi)
+0x365: 717803000000000000   |     jle     Done
+0x36e: c0f00100000000000000 |     iaddq   $1, %rax
+                            | ##################################################################
+                            | # Do not modify the following section of code
+                            | # Function epilogue.
+0x378:                      | Done:
+0x378: 90                   | 	ret
+                            | ##################################################################
+                            | # Keep the following label at the end of your function
+0x379:                      | End:
+                            | #/* $end ncopy-ys */
+0x379:                      | EndFun:
+                            | 
+                            | ###############################
+                            | # Source and destination blocks 
+                            | ###############################
+0x380:                      | 	.align 8
+0x380:                      | src:
+0x380: ffffffffffffffff     | 	.quad -1
+0x388: feffffffffffffff     | 	.quad -2
+0x390: 0300000000000000     | 	.quad 3
+0x398: 0400000000000000     | 	.quad 4
+0x3a0: fadebc0000000000     | 	.quad 0xbcdefa # This shouldn't get moved
+                            | 
+0x3b0:                      | 	.align 16
+0x3b0:                      | Predest:
+0x3b0: fadebc0000000000     | 	.quad 0xbcdefa
+0x3b8:                      | dest:
+0x3b8: abefcd0000000000     | 	.quad 0xcdefab
+0x3c0: abefcd0000000000     | 	.quad 0xcdefab
+0x3c8: abefcd0000000000     | 	.quad 0xcdefab
+0x3d0: abefcd0000000000     | 	.quad 0xcdefab
+0x3d8:                      | Postdest:
+0x3d8: bcfade0000000000     | 	.quad 0xdefabc
+                            | 
+0x3e0:                      | .align 8
+                            | # Run time stack
+0x3e0: 0000000000000000     | 	.quad 0
+0x3e8: 0000000000000000     | 	.quad 0
+0x3f0: 0000000000000000     | 	.quad 0
+0x3f8: 0000000000000000     | 	.quad 0
+0x400: 0000000000000000     | 	.quad 0
+0x408: 0000000000000000     | 	.quad 0
+0x410: 0000000000000000     | 	.quad 0
+0x418: 0000000000000000     | 	.quad 0
+0x420: 0000000000000000     | 	.quad 0
+0x428: 0000000000000000     | 	.quad 0
+0x430: 0000000000000000     | 	.quad 0
+0x438: 0000000000000000     | 	.quad 0
+0x440: 0000000000000000     | 	.quad 0
+0x448: 0000000000000000     | 	.quad 0
+0x450: 0000000000000000     | 	.quad 0
+0x458: 0000000000000000     | 	.quad 0
+                            | 
+0x460:                      | Stack:

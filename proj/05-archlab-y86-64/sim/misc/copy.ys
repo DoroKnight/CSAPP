@@ -1,0 +1,38 @@
+.pos 0
+    irmovq stack, %rsp
+    irmovq ele1, %rdi
+    call   copy_block
+    halt
+
+# long copy_block(long *src, long *dest, long len)
+# src in %rdi, dest in %rsi, len in %rdi
+copy_block:
+    xorq    %rax, %rax
+    andq    %rdx, %rdx
+    jle     LOOP_OVER
+loop:
+    mrmovq  (%rdi), %r9
+    irmovq  $8, %r8
+    rmmovq  %r9, (%rsi)
+    addq    %r8, %rdi
+    addq    %r8, %rsi
+    xorq    %r9, %rax
+    irmovq  $1, %r8
+    subq    %r8, %rdx
+    jg      loop
+LOOP_OVER:
+    ret
+
+.align 8
+ele1:
+    .quad 0x00a
+    .quad ele2
+ele2:
+    .quad 0x0b0
+    .quad ele3
+ele3:
+    .quad 0xc00
+    .quad 0
+
+.pos 0x200
+stack:

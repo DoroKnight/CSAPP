@@ -1,0 +1,203 @@
+#######################################################################
+# Test for copying block of size 4;
+#######################################################################
+	.pos 0
+main:	irmovq Stack, %rsp  	# Set up stack pointer
+
+	# Set up arguments for copy function and then invoke it
+	irmovq $4, %rdx		# src and dst have 4 elements
+	irmovq dest, %rsi	# dst array
+	irmovq src, %rdi	# src array
+	call ncopy		 
+	halt			# should halt with num nonzeros in %rax
+StartFun:
+#/* $begin ncopy-ys */
+##################################################################
+# ncopy.ys - Copy a src block of len words to dst.
+# Return the number of positive words (>0) contained in src.
+#
+# Include your name and ID here.
+#
+# Describe how and why you modified the baseline code.
+#
+##################################################################
+# Do not modify this portion
+# Function prologue.
+# %rdi = src, %rsi = dst, %rdx = len
+ncopy:
+
+##################################################################
+# You can modify this portion
+    # step 8 per circle
+    xorq    %rax, %rax
+    iaddq   $-8, %rdx
+    jl      f1
+Loop:
+    mrmovq  (%rdi), %r8
+    mrmovq  8(%rdi), %r9
+    rmmovq  %r8, (%rsi)
+    rmmovq  %r9, 8(%rsi)
+    mrmovq  16(%rdi), %r10
+    mrmovq  24(%rdi), %r11
+    rmmovq  %r10, 16(%rsi)
+    rmmovq  %r11, 24(%rsi)
+    andq    %r8, %r8
+    jle     part1
+    iaddq   $1, %rax
+part1:
+    andq    %r9, %r9
+    jle     part2
+    iaddq   $1, %rax
+part2:
+    andq    %r10, %r10
+    jle     part3
+    iaddq   $1, %rax
+part3:
+    andq    %r11, %r11
+    jle     part4
+    iaddq   $1, %rax
+part4:
+    mrmovq  32(%rdi), %r8
+    mrmovq  40(%rdi), %r9
+    rmmovq  %r8, 32(%rsi)
+    rmmovq  %r9, 40(%rsi)
+    mrmovq  48(%rdi), %r10
+    mrmovq  56(%rdi), %r11
+    rmmovq  %r10, 48(%rsi)
+    rmmovq  %r11, 56(%rsi)
+    iaddq   $64, %rdi
+    iaddq   $64, %rsi
+    andq    %r8, %r8
+    jle     part5
+    iaddq   $1, %rax
+part5:
+    andq    %r9, %r9
+    jle     part6
+    iaddq   $1, %rax
+part6:
+    andq    %r10, %r10
+    jle     part7
+    iaddq   $1, %rax
+part7:
+    andq    %r11, %r11
+    jle     next_loop
+    iaddq   $1, %rax
+next_loop:
+    iaddq   $-8, %rdx
+    jge     Loop
+    jmp     f1
+# Restore the remaining length when a block is skipped.
+skip_four:
+    iaddq   $4, %rdx
+    jmp     f2
+skip_two:
+    iaddq   $2, %rdx
+    jmp     f3
+
+f1:
+    iaddq    $8, %rdx
+    jle     Done
+    iaddq    $-4, %rdx
+    jl      skip_four
+    mrmovq  (%rdi), %r8
+    mrmovq  8(%rdi), %r9
+    mrmovq  16(%rdi), %r10
+    mrmovq  24(%rdi), %r11
+    rmmovq  %r8, (%rsi)
+    rmmovq  %r9, 8(%rsi)
+    rmmovq  %r10, 16(%rsi)
+    rmmovq  %r11, 24(%rsi)
+    iaddq   $32, %rdi
+    iaddq   $32, %rsi
+    andq    %r8, %r8
+    jle     part8
+    iaddq    $1, %rax
+part8:
+    andq    %r9, %r9
+    jle     part9
+    iaddq    $1, %rax
+part9:
+    andq    %r10, %r10
+    jle     part10
+    iaddq    $1, %rax
+part10:
+    andq    %r11, %r11
+    jle     f2
+    iaddq    $1, %rax
+f2:
+    iaddq    $-2, %rdx
+    jl      skip_two
+    mrmovq  (%rdi), %r8
+    mrmovq  8(%rdi), %r9
+    rmmovq  %r8, (%rsi)
+    rmmovq  %r9, 8(%rsi)
+    iaddq   $16, %rdi
+    iaddq   $16, %rsi
+    andq    %r8, %r8
+    jle     part11
+    iaddq   $1, %rax
+part11:
+    andq    %r9, %r9
+    jle     f3
+    iaddq   $1, %rax
+f3:
+    iaddq   $-1, %rdx
+    jl      Done
+    mrmovq  (%rdi), %r8
+    andq    %r8, %r8
+    rmmovq  %r8, (%rsi)
+    jle     Done
+    iaddq   $1, %rax
+##################################################################
+# Do not modify the following section of code
+# Function epilogue.
+Done:
+	ret
+##################################################################
+# Keep the following label at the end of your function
+End:
+#/* $end ncopy-ys */
+EndFun:
+
+###############################
+# Source and destination blocks 
+###############################
+	.align 8
+src:
+	.quad -1
+	.quad -2
+	.quad 3
+	.quad 4
+	.quad 0xbcdefa # This shouldn't get moved
+
+	.align 16
+Predest:
+	.quad 0xbcdefa
+dest:
+	.quad 0xcdefab
+	.quad 0xcdefab
+	.quad 0xcdefab
+	.quad 0xcdefab
+Postdest:
+	.quad 0xdefabc
+
+.align 8
+# Run time stack
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+	.quad 0
+
+Stack:

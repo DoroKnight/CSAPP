@@ -1,0 +1,108 @@
+                            | #/* $begin ncopy-ys */
+                            | ##################################################################
+                            | # ncopy.ys - Copy a src block of len words to dst.
+                            | # Return the number of positive words (>0) contained in src.
+                            | #
+                            | # Include your name and ID here.
+                            | #
+                            | # Describe how and why you modified the baseline code.
+                            | #
+                            | ##################################################################
+                            | # Do not modify this portion
+                            | # Function prologue.
+                            | # %rdi = src, %rsi = dst, %rdx = len
+0x000:                      | ncopy:
+                            | 
+                            | ##################################################################
+                            | # You can modify this portion
+                            |     # step 8 per circle
+0x000: 6300                 |     xorq    %rax, %rax
+0x002:                      | Loop:
+0x002: c0f2f8ffffffffffffff |     iaddq   $-8, %rdx
+0x00c: 720602000000000000   |     jl      Final
+0x015: 50870000000000000000 |     mrmovq  (%rdi), %r8
+0x01f: c0f70800000000000000 |     iaddq   $8, %rdi
+0x029: 50970000000000000000 |     mrmovq  (%rdi), %r9
+0x033: c0f70800000000000000 |     iaddq    $8, %rdi   
+0x03d: 50a70000000000000000 |     mrmovq  (%rdi), %r10
+0x047: c0f70800000000000000 |     iaddq   $8, %rdi
+0x051: 50b70000000000000000 |     mrmovq  (%rdi), %r11
+0x05b: c0f70800000000000000 |     iaddq    $8, %rdi  
+0x065: 40860000000000000000 |     rmmovq  %r8, (%rsi)
+0x06f: c0f60800000000000000 |     iaddq    $8, %rsi
+0x079: 40960000000000000000 |     rmmovq  %r9, (%rsi)
+0x083: c0f60800000000000000 |     iaddq    $8, %rsi
+0x08d: 40a60000000000000000 |     rmmovq  %r10, (%rsi)
+0x097: c0f60800000000000000 |     iaddq    $8, %rsi
+0x0a1: 40b60000000000000000 |     rmmovq  %r11, (%rsi)
+0x0ab: c0f60800000000000000 |     iaddq    $8, %rsi
+0x0b5: 6288                 |     andq    %r8, %r8
+0x0b7: 71ca00000000000000   |     jle     part1
+0x0c0: c0f00100000000000000 |     iaddq    $1, %rax
+0x0ca:                      | part1:
+0x0ca: 6299                 |     andq    %r9, %r9
+0x0cc: 71df00000000000000   |     jle     part2
+0x0d5: c0f00100000000000000 |     iaddq    $1, %rax
+0x0df:                      | part2:
+0x0df: 62aa                 |     andq    %r10, %r10
+0x0e1: 71f400000000000000   |     jle     part3
+0x0ea: c0f00100000000000000 |     iaddq    $1, %rax
+0x0f4:                      | part3:
+0x0f4: 62bb                 |     andq    %r11, %r11
+0x0f6: 710901000000000000   |     jle     part4
+0x0ff: c0f00100000000000000 |     iaddq    $1, %rax
+0x109:                      | part4:
+0x109: 50870000000000000000 |     mrmovq  (%rdi), %r8
+0x113: c0f70800000000000000 |     iaddq   $8, %rdi
+0x11d: 50970000000000000000 |     mrmovq  (%rdi), %r9
+0x127: c0f70800000000000000 |     iaddq    $8, %rdi   
+0x131: 50a70000000000000000 |     mrmovq  (%rdi), %r10
+0x13b: c0f70800000000000000 |     iaddq   $8, %rdi
+0x145: 50b70000000000000000 |     mrmovq  (%rdi), %r11
+0x14f: c0f70800000000000000 |     iaddq    $8, %rdi  
+0x159: 40860000000000000000 |     rmmovq  %r8, (%rsi)
+0x163: c0f60800000000000000 |     iaddq    $8, %rsi
+0x16d: 40960000000000000000 |     rmmovq  %r9, (%rsi)
+0x177: c0f60800000000000000 |     iaddq    $8, %rsi
+0x181: 40a60000000000000000 |     rmmovq  %r10, (%rsi)
+0x18b: c0f60800000000000000 |     iaddq    $8, %rsi
+0x195: 40b60000000000000000 |     rmmovq  %r11, (%rsi)
+0x19f: c0f60800000000000000 |     iaddq    $8, %rsi
+0x1a9: 6288                 |     andq    %r8, %r8
+0x1ab: 71be01000000000000   |     jle     part5
+0x1b4: c0f00100000000000000 |     iaddq    $1, %rax
+0x1be:                      | part5:
+0x1be: 6299                 |     andq    %r9, %r9
+0x1c0: 71d301000000000000   |     jle     part6
+0x1c9: c0f00100000000000000 |     iaddq    $1, %rax
+0x1d3:                      | part6:
+0x1d3: 62aa                 |     andq    %r10, %r10
+0x1d5: 71e801000000000000   |     jle     part7
+0x1de: c0f00100000000000000 |     iaddq    $1, %rax
+0x1e8:                      | part7:
+0x1e8: 62bb                 |     andq    %r11, %r11
+0x1ea: 710200000000000000   |     jle     Loop
+0x1f3: c0f00100000000000000 |     iaddq    $1, %rax
+0x1fd: 700200000000000000   |     jmp     Loop
+0x206:                      | Final:
+0x206: c0f20800000000000000 |     iaddq    $8, %rdx
+0x210:                      | Loop_final:
+0x210: c0f2ffffffffffffffff |     iaddq   $-1, %rdx
+0x21a: 726902000000000000   |     jl      Done
+0x223: 50870000000000000000 |     mrmovq  (%rdi), %r8
+0x22d: c0f70800000000000000 |     iaddq    $8, %rdi
+0x237: 40860000000000000000 |     rmmovq  %r8, (%rsi)
+0x241: c0f60800000000000000 |     iaddq    $8, %rsi
+0x24b: 6288                 |     andq    %r8, %r8
+0x24d: 711002000000000000   |     jle     Loop_final
+0x256: c0f00100000000000000 |     iaddq    $1, %rax
+0x260: 701002000000000000   |     jmp     Loop_final
+                            | ##################################################################
+                            | # Do not modify the following section of code
+                            | # Function epilogue.
+0x269:                      | Done:
+0x269: 90                   | 	ret
+                            | ##################################################################
+                            | # Keep the following label at the end of your function
+0x26a:                      | End:
+                            | #/* $end ncopy-ys */

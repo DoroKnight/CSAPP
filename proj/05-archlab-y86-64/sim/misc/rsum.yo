@@ -1,0 +1,37 @@
+0x000:                      | .pos 0
+0x000: 30f40002000000000000 |     irmovq stack, %rsp
+0x00a: 30f76800000000000000 |     irmovq ele1, %rdi
+0x014: 801e00000000000000   |     call   rsum_list
+0x01d: 00                   |     halt
+                            | 
+                            | # long rsum_list(list_ptr ls)
+                            | # ls in %rdi
+0x01e:                      | rsum_list:
+0x01e: 6277                 |     andq    %rdi, %rdi
+0x020: 735900000000000000   |     je      RECURSION_OVER
+0x029: a09f                 |     pushq   %r9
+0x02b: 30f80800000000000000 |     irmovq  $8, %r8
+0x035: 50970000000000000000 |     mrmovq  (%rdi), %r9
+0x03f: 6087                 |     addq    %r8, %rdi
+0x041: 50770000000000000000 |     mrmovq  (%rdi), %rdi
+0x04b: 801e00000000000000   |     call    rsum_list
+0x054: 6090                 |     addq    %r9, %rax
+0x056: b09f                 |     popq    %r9
+0x058: 90                   |     ret
+0x059:                      | RECURSION_OVER:
+0x059: 30f00000000000000000 |     irmovq  $0, %rax
+0x063: 90                   |     ret
+                            |     
+0x068:                      | .align 8
+0x068:                      | ele1:
+0x068: 0a00000000000000     |     .quad 0x00a
+0x070: 7800000000000000     |     .quad ele2
+0x078:                      | ele2:
+0x078: b000000000000000     |     .quad 0x0b0
+0x080: 8800000000000000     |     .quad ele3
+0x088:                      | ele3:
+0x088: 000c000000000000     |     .quad 0xc00
+0x090: 0000000000000000     |     .quad 0
+                            | 
+0x200:                      | .pos 0x200
+0x200:                      | stack:

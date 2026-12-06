@@ -1,0 +1,37 @@
+0x000:                      | .pos 0
+0x000: 30f40002000000000000 |     irmovq stack, %rsp
+0x00a: 30f76800000000000000 |     irmovq ele1, %rdi
+0x014: 801e00000000000000   |     call   sum_list
+0x01d: 00                   |     halt
+                            | 
+                            | # long sum_list(list_ptr ls)
+                            | # ls in %rdi
+0x01e:                      | sum_list:
+0x01e: 6300                 |     xorq    %rax, %rax
+0x020: 6277                 |     andq    %rdi, %rdi
+0x022: 736100000000000000   |     je     Done
+0x02b:                      | Loops:
+0x02b: 30f90800000000000000 |     irmovq  $8, %r9
+0x035: 50a70000000000000000 |     mrmovq  (%rdi), %r10
+0x03f: 60a0                 |     addq    %r10, %rax
+0x041: 6097                 |     addq    %r9, %rdi
+0x043: 50770000000000000000 |     mrmovq  (%rdi), %rdi
+0x04d: 6277                 |     andq    %rdi, %rdi
+0x04f: 736100000000000000   |     je     Done
+0x058: 702b00000000000000   |     jmp    Loops
+0x061:                      | Done:
+0x061: 90                   |     ret
+                            | 
+0x068:                      | .align 8
+0x068:                      | ele1:
+0x068: 0a00000000000000     |     .quad 0x00a
+0x070: 7800000000000000     |     .quad ele2
+0x078:                      | ele2:
+0x078: b000000000000000     |     .quad 0x0b0
+0x080: 8800000000000000     |     .quad ele3
+0x088:                      | ele3:
+0x088: 000c000000000000     |     .quad 0xc00
+0x090: 0000000000000000     |     .quad 0
+                            | 
+0x200:                      | .pos 0x200
+0x200:                      | stack:

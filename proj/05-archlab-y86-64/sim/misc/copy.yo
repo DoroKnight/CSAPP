@@ -1,0 +1,38 @@
+0x000:                      | .pos 0
+0x000: 30f40002000000000000 |     irmovq stack, %rsp
+0x00a: 30f76800000000000000 |     irmovq ele1, %rdi
+0x014: 801e00000000000000   |     call   copy_block
+0x01d: 00                   |     halt
+                            | 
+                            | # long copy_block(long *src, long *dest, long len)
+                            | # src in %rdi, dest in %rsi, len in %rdi
+0x01e:                      | copy_block:
+0x01e: 6300                 |     xorq    %rax, %rax
+0x020: 6222                 |     andq    %rdx, %rdx
+0x022: 716400000000000000   |     jle     LOOP_OVER
+0x02b:                      | loop:
+0x02b: 50970000000000000000 |     mrmovq  (%rdi), %r9
+0x035: 30f80800000000000000 |     irmovq  $8, %r8
+0x03f: 40960000000000000000 |     rmmovq  %r9, (%rsi)
+0x049: 6087                 |     addq    %r8, %rdi
+0x04b: 6086                 |     addq    %r8, %rsi
+0x04d: 6390                 |     xorq    %r9, %rax
+0x04f: 30f80100000000000000 |     irmovq  $1, %r8
+0x059: 6182                 |     subq    %r8, %rdx
+0x05b: 762b00000000000000   |     jg      loop
+0x064:                      | LOOP_OVER:
+0x064: 90                   |     ret
+                            | 
+0x068:                      | .align 8
+0x068:                      | ele1:
+0x068: 0a00000000000000     |     .quad 0x00a
+0x070: 7800000000000000     |     .quad ele2
+0x078:                      | ele2:
+0x078: b000000000000000     |     .quad 0x0b0
+0x080: 8800000000000000     |     .quad ele3
+0x088:                      | ele3:
+0x088: 000c000000000000     |     .quad 0xc00
+0x090: 0000000000000000     |     .quad 0
+                            | 
+0x200:                      | .pos 0x200
+0x200:                      | stack:
