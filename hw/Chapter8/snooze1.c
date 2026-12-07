@@ -1,4 +1,5 @@
 #include <unistd.h>
+#include <stdio.h>
 
 /**
  * snooze: an interface of sleep function
@@ -6,6 +7,6 @@
  */
 unsigned int snooze(unsigned int secs) {
     unsigned int left_time = sleep(secs);
-    printf("Slept for %d of %d secs", secs - left_time, secs);
+    printf("Slept for %d of %d secs\n", secs - left_time, secs);
     return left_time;
 }
