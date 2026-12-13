@@ -165,6 +165,66 @@ int main(int argc, char **argv)
 */
 void eval(char *cmdline) 
 {
+    // Parse the cmdline firstly
+    pid_t pid;              // Get the PID
+    sigset_t mask, prev;    // Set the process's signal
+    int bg, state, jid;
+    char *argv[MAXARGS];    // Set the arguments set
+    
+    bg = parseline(cmdline, argv);
+
+    // process the cmdline
+    if (argv[0] == NULL) {
+        return;     // NULL command
+    }
+
+    // Process the command
+    if (!builtin_cmd(argv)) {
+        // Before fork a child process, block the SIGCHLD
+        if (sigemptyset(&mask) < 0) {
+            unix_error("sigemptyset error");
+        }
+        if (sigaddset(&mask, SIGCHLD) < 0) {
+            unix_error("sigaddset error");
+        }
+        if (sigprocmask(SIG_BLOCK, &mask, &prev) < 0) {
+            unix_error("sigprocmask error");
+        }
+
+        // Fork a new child process to execute the target file.
+        if ((pid = fork()) < 0) {
+            unix_error("fork error");
+        }
+        if (pid == 0) {
+            if (setpgid(0, 0) < 0) {
+                unix_error("setpgid error");
+            }
+            if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+                unix_error("sigprocmask error");
+            }
+            if (execve(argv[0], argv, environ) < 0) {
+                printf("%s: Command not found\n", argv[0]);
+                exit(1);
+            }
+        } else {
+            // father process
+            state = (bg == 1) ? BG : FG;
+            if (addjob(jobs, pid, state, cmdline) == 0) {
+                unix_error("addjob error");
+            }
+            jid = pid2jid(pid);
+            if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+                unix_error("sigprocmask error");
+            }
+            if (state == FG) {
+                waitfg(pid);
+            } else {
+                if (jid != 0) {
+                    printf("[%d] (%d) %s", jid, pid, cmdline);
+                }
+            }
+        }
+    }
     return;
 }
 
@@ -231,7 +291,35 @@ int parseline(const char *cmdline, char **argv)
  */
 int builtin_cmd(char **argv) 
 {
-    return 0;     /* not a builtin command */
+    const char *cmd = argv[0];
+    sigset_t mask, prev;
+    if (strcmp(cmd, "quit") == 0) {
+        exit(0);
+    }
+    if (strcmp(cmd, "jobs") == 0) {
+        // Block the SIGCHLD signal
+        if (sigemptyset(&mask) < 0) {
+            unix_error("sigemptyset error");
+        }
+        if (sigaddset(&mask, SIGCHLD) < 0) {
+            unix_error("sigaddset error");
+        }
+        if (sigprocmask(SIG_BLOCK, &mask, &prev) < 0) {
+            unix_error("sigprocmask error");
+        }
+
+        listjobs(jobs);
+        // Restore the signal
+        if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+            unix_error("sigprocmask error");
+        }
+        return 1;
+    }
+    if (strcmp(cmd, "fg") == 0 || strcmp(cmd, "bg") == 0) {
+        do_bgfg(argv);
+        return 1;
+    }
+    return 0;
 }
 
 /* 
@@ -239,6 +327,96 @@ int builtin_cmd(char **argv)
  */
 void do_bgfg(char **argv) 
 {
+    const char *id = argv[1];
+    const char *cmd = argv[0];
+    struct job_t *job;
+    char *endptr = "";
+    sigset_t mask, prev;
+    long jid;
+    pid_t pid;
+
+    // Check the fg/bg 's command format
+    if (id == NULL) {
+        printf("%s command requires PID or %%jobid argument\n", cmd);
+        return;
+    }
+
+    // Block the SIGCHLD signal
+    if (sigemptyset(&mask) < 0) {
+        unix_error("sigemptyset error");
+    }
+    if (sigaddset(&mask, SIGCHLD) < 0) {
+        unix_error("sigaddset error");
+    }
+    if (sigprocmask(SIG_BLOCK, &mask, &prev) < 0) {
+        unix_error("sigprocmask error");
+    }
+
+    // Get the pid or jid
+    if (*id == '%') {
+        // the argument may be a jib.
+        errno = 0;
+        jid = strtol(id+1, &endptr, 10);
+        if (!isdigit((unsigned char)*(id+1)) || *endptr != '\0' || errno == ERANGE || jid <= 0) {
+            printf("%s: argument must be a PID or %%jobid\n", cmd);
+            if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+                unix_error("sigprocmask error");
+            }
+            return;
+        }
+        job = getjobjid(jobs, jid);
+        if (job == 0) {
+            printf("%s: No such job\n", id);
+            if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+                unix_error("sigprocmask error");
+            }
+            return;
+        }
+    } else {
+        // the argument may be a pid
+        errno = 0;
+        pid = strtol(id, &endptr, 10);
+        if (!isdigit((unsigned char)*id) || *endptr != '\0' || errno == ERANGE || pid <= 0) {
+            printf("%s: argument must be a PID or %%jobid\n", cmd);
+            if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+                unix_error("sigprocmask error");
+            }
+            return;
+        }
+        job = getjobpid(jobs, pid);
+        if (job == 0) {
+            printf("(%d): No such process\n", pid);
+            if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+                unix_error("sigprocmask error");
+            }
+            return;
+        }
+    }
+
+    // Process the job
+    if (strcmp(cmd, "bg") == 0) {
+        job->state = BG;
+        if (kill(-(job->pid), SIGCONT) < 0) {
+            unix_error("Kill");
+        }
+        printf("[%d] (%d) %s", job->jid, job->pid, job->cmdline);
+        // Restore the previous signal set
+        if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+            unix_error("sigprocmask error");
+        }
+    }
+    if (strcmp(cmd, "fg") == 0) {
+        job->state = FG;
+        if (kill(-(job->pid), SIGCONT) < 0) {
+            unix_error("Kill");
+        }
+        waitfg(job->pid);
+        // Restore the previous signal set
+        if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+            unix_error("sigprocmask error");
+        }
+    }
+
     return;
 }
 
@@ -247,6 +425,22 @@ void do_bgfg(char **argv)
  */
 void waitfg(pid_t pid)
 {
+    sigset_t mask, prev;
+    if (sigemptyset(&mask) < 0) {
+        unix_error("sigemptyset error");
+    }
+    if (sigaddset(&mask, SIGCHLD) < 0) {
+        unix_error("sigaddset error");
+    }
+    if (sigprocmask(SIG_BLOCK, &mask, &prev) < 0) {
+        unix_error("sigprocmask error");
+    }
+    while (pid == fgpid(jobs)) {
+        sigsuspend(&prev);
+    }
+    if (sigprocmask(SIG_SETMASK, &prev, NULL) < 0) {
+        unix_error("sigprocmask error");
+    }
     return;
 }
 
@@ -263,6 +457,31 @@ void waitfg(pid_t pid)
  */
 void sigchld_handler(int sig) 
 {
+    if (sig != SIGCHLD) {
+        unix_error("sigchld_handler error");
+    }
+    int status, olderrno = errno;
+    pid_t pid;
+    struct job_t *job;
+    while ((pid = waitpid(-1, &status, WNOHANG | WUNTRACED)) > 0) {
+        if ((job = getjobpid(jobs, pid)) == NULL) {
+            printf("%d: No such job\n", pid);
+            exit(1);
+        }
+        if (WIFEXITED(status)) {
+            deletejob(jobs, pid);
+        } else if (WIFSIGNALED(status)) {
+            printf("Job [%d] (%d) terminated by signal %d\n", job->jid, job->pid, WTERMSIG(status));
+            deletejob(jobs, pid);
+        } else if (WIFSTOPPED(status)) {
+            printf("Job [%d] (%d) stopped by signal %d\n", job->jid, job->pid, WSTOPSIG(status));
+            job->state = ST;
+        }
+    }
+    if (pid == -1 && errno != ECHILD) {
+        unix_error("waitpid error");
+    }
+    errno = olderrno;
     return;
 }
 
@@ -273,6 +492,17 @@ void sigchld_handler(int sig)
  */
 void sigint_handler(int sig) 
 {
+    if (sig != SIGINT) {
+        unix_error("sigint_handler error");
+    }
+    int olderrno = errno;
+    pid_t pid = fgpid(jobs);
+    if (pid != 0) {
+        if (kill(-pid, sig) < 0) {
+            unix_error("Kill error");
+        }
+    }
+    errno = olderrno;
     return;
 }
 
@@ -283,6 +513,17 @@ void sigint_handler(int sig)
  */
 void sigtstp_handler(int sig) 
 {
+    if (sig != SIGTSTP) {
+        unix_error("sigtstp_handler error");
+    }
+    int olderrno = errno;
+    pid_t pid = fgpid(jobs);
+    if (pid != 0) {
+        if (kill(-pid, sig) < 0) {
+            unix_error("Kill error");
+        }
+    }
+    errno = olderrno;
     return;
 }
 
